@@ -1,0 +1,211 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: #f6f5f3;
+  color: #1f1b16;
+}
+
+a {
+  color: inherit;
+}
+
+/* Dashboard */
+
+.dashboard {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.dashboard h1 {
+  font-size: 28px;
+  margin-bottom: 4px;
+}
+
+.dashboard .subtitle {
+  color: #726b60;
+  margin-bottom: 32px;
+}
+
+.create-map-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.create-map-form input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d8d2c6;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.create-map-form button,
+.btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2f6f4f;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.create-map-form button:hover,
+.btn:hover {
+  background: #275c41;
+}
+
+.map-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: white;
+  border: 1px solid #e7e2d6;
+  border-radius: 10px;
+}
+
+.map-card-main {
+  cursor: pointer;
+  flex: 1;
+}
+
+.map-card-main h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.map-card-main .meta {
+  font-size: 12px;
+  color: #8a8375;
+}
+
+.map-card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.map-card-actions button {
+  border: none;
+  background: transparent;
+  color: #726b60;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.map-card-actions button:hover {
+  background: #f1eee6;
+  color: #1f1b16;
+}
+
+.empty-state {
+  color: #8a8375;
+  padding: 24px 0;
+}
+
+/* Map view */
+
+.mindmap-page {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+
+.mindmap-container {
+  width: 100%;
+  height: 100%;
+}
+
+.mindmap-topbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mindmap-topbar a.back-link {
+  background: white;
+  border: 1px solid #e7e2d6;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  text-decoration: none;
+  color: #1f1b16;
+}
+
+.mindmap-topbar .save-status {
+  font-size: 12px;
+  color: #8a8375;
+}
+
+.todo-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  background: white;
+  border: 1px solid #e7e2d6;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.todo-toolbar .selected-topic {
+  font-size: 13px;
+  color: #1f1b16;
+  font-weight: 600;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-toolbar button {
+  padding: 8px 10px;
+  border: 1px solid #d8d2c6;
+  border-radius: 8px;
+  background: #fbfaf7;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.todo-toolbar button:hover:not(:disabled) {
+  background: #f1eee6;
+}
+
+.todo-toolbar button:disabled {
+  color: #b6b0a3;
+  cursor: not-allowed;
+}
