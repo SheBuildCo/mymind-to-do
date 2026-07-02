@@ -13,32 +13,21 @@ const TODO_OPEN_ICON = '☐'
 const TODO_DONE_ICON = '☑'
 const DONE_COLOR = '#9a9488'
 
+// mind-elixir's reshapeNode merges the style object key-by-key onto the live
+// node's existing style, and assigning a style property to `undefined` (or
+// omitting the key) doesn't clear a previously-set inline style — only an
+// explicit '' does. So color/textDecoration are always set to either the
+// done value or '' below, never left out or set to undefined.
 function applyTodoVisuals(node: NodeObj): void {
   const meta = (node.metadata ?? {}) as TodoMeta
-  if (!meta.isTodo) {
-    node.icons = (node.icons ?? []).filter((icon) => icon !== TODO_OPEN_ICON && icon !== TODO_DONE_ICON)
-    if (node.style) {
-      delete node.style.color
-      delete node.style.textDecoration
-    }
-    return
-  }
   const otherIcons = (node.icons ?? []).filter((icon) => icon !== TODO_OPEN_ICON && icon !== TODO_DONE_ICON)
-  node.icons = [meta.done ? TODO_DONE_ICON : TODO_OPEN_ICON, ...otherIcons]
+  node.icons = meta.isTodo ? [meta.done ? TODO_DONE_ICON : TODO_OPEN_ICON, ...otherIcons] : otherIcons
+  const done = Boolean(meta.isTodo && meta.done)
   node.style = {
     ...node.style,
-    color: meta.done ? DONE_COLOR : undefined,
-    textDecoration: meta.done ? 'line-through' : undefined,
+    color: done ? DONE_COLOR : '',
+    textDecoration: done ? 'line-through' : '',
   }
-}
-
-function findNodeById(root: NodeObj, id: string): NodeObj | null {
-  if (root.id === id) return root
-  for (const child of root.children ?? []) {
-    const found = findNodeById(child, id)
-    if (found) return found
-  }
-  return null
 }
 
 export default function MindMapView() {
@@ -49,6 +38,36 @@ export default function MindMapView() {
   const [selectedNode, setSelectedNode] = useState<NodeObj | null>(null)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle')
   const [notFound, setNotFound] = useState(false)
+
+  // Uses reshapeNode (an in-place patch of the single node) rather than
+  // getData()/refresh() — a full refresh rebuilds the whole DOM tree and drops
+  // the current node selection, which broke repeated keyboard toggles.
+  function mutateNode(nodeId: string, mutate: (node: NodeObj) => void) {
+    const mind = mindRef.current
+    if (!mind) return
+    const tpc = mind.findEle(nodeId)
+    if (!tpc) return
+    const patch: NodeObj = { ...tpc.nodeObj }
+    mutate(patch)
+    applyTodoVisuals(patch)
+    mind.reshapeNode(tpc, { metadata: patch.metadata, icons: patch.icons, style: patch.style })
+    setSelectedNode((current) => (current && current.id === nodeId ? { ...tpc.nodeObj } : current))
+  }
+
+  // Toggles a node between plain -> done to-do -> undone to-do on every call,
+  // so the first press both flags it as a to-do and checks it off in one step.
+  function toggleComplete(nodeId: string) {
+    mutateNode(nodeId, (node) => {
+      const meta = (node.metadata ?? {}) as TodoMeta
+      node.metadata = { isTodo: true, done: !(meta.done ?? false) }
+    })
+  }
+
+  function removeTodo(nodeId: string) {
+    mutateNode(nodeId, (node) => {
+      node.metadata = { isTodo: false, done: false }
+    })
+  }
 
   useEffect(() => {
     if (!id) return
@@ -63,7 +82,12 @@ export default function MindMapView() {
       direction: MindElixir.SIDE,
       toolBar: true,
       contextMenu: true,
-      keypress: true,
+      keypress: {
+        x: () => {
+          const node = mind.currentNode?.nodeObj
+          if (node) toggleComplete(node.id)
+        },
+      },
     })
     mindRef.current = mind
     mind.init(stored.data)
@@ -82,34 +106,6 @@ export default function MindMapView() {
       mindRef.current = null
     }
   }, [id])
-
-  function mutateSelectedNode(mutate: (node: NodeObj) => void) {
-    const mind = mindRef.current
-    if (!mind || !selectedNode || !id) return
-    const data = mind.getData()
-    const node = findNodeById(data.nodeData, selectedNode.id)
-    if (!node) return
-    mutate(node)
-    applyTodoVisuals(node)
-    mind.refresh(data)
-    updateMapData(id, data)
-    setSaveStatus('saved')
-    setSelectedNode(findNodeById(data.nodeData, selectedNode.id))
-  }
-
-  function toggleTodo() {
-    mutateSelectedNode((node) => {
-      const meta = (node.metadata ?? {}) as TodoMeta
-      node.metadata = { ...meta, isTodo: !meta.isTodo, done: meta.isTodo ? false : (meta.done ?? false) }
-    })
-  }
-
-  function toggleDone() {
-    mutateSelectedNode((node) => {
-      const meta = (node.metadata ?? {}) as TodoMeta
-      node.metadata = { ...meta, done: !meta.done }
-    })
-  }
 
   if (notFound) {
     navigate('/')
@@ -130,10 +126,10 @@ export default function MindMapView() {
       {selectedNode && (
         <div className="todo-toolbar">
           <div className="selected-topic">{selectedNode.topic}</div>
-          <button onClick={toggleTodo}>{selectedMeta.isTodo ? 'Remove to-do' : 'Toggle to-do'}</button>
-          <button onClick={toggleDone} disabled={!selectedMeta.isTodo}>
-            {selectedMeta.done ? 'Mark undone' : 'Mark done'}
+          <button onClick={() => toggleComplete(selectedNode.id)}>
+            {selectedMeta.done ? '☐ Mark undone' : '✓ Toggle done'}
           </button>
+          {selectedMeta.isTodo && <button onClick={() => removeTodo(selectedNode.id)}>Remove to-do</button>}
         </div>
       )}
 
